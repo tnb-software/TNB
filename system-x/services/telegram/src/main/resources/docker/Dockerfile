@@ -1,3 +1,4 @@
+# https://quay.io/repository/fuse_qe/telegram-client
 FROM python:3.9.16-slim-bullseye
 
 ADD *.py /app/
