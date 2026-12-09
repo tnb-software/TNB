@@ -22,7 +22,10 @@ import java.util.regex.Pattern;
 public abstract class SQL extends ConfigurableService<SQLAccount, NoClient, SQLValidation, SQLConfiguration>
     implements WithName, WithExternalHostname, WithDockerImage {
     private static final Logger LOG = LoggerFactory.getLogger(SQL.class);
-    private static final Pattern VERSION_EXTRACT = Pattern.compile("(\\d+(?:\\.\\d+)*)");
+    // Prefer a dotted version (e.g. 23.26.1.0.0), otherwise a product name like "Oracle AI Database 26ai Free Release 23.26.1.0.0"
+    // would resolve to "26"
+    private static final Pattern DOTTED_VERSION_EXTRACT = Pattern.compile("(\\d+(?:\\.\\d+)+)");
+    private static final Pattern VERSION_EXTRACT = Pattern.compile("(\\d+)");
 
     private String cachedDbVersion;
     private String cachedDriverVersion;
@@ -73,13 +76,32 @@ public abstract class SQL extends ConfigurableService<SQLAccount, NoClient, SQLV
         try {
             SQLValidation.DatabaseMetadata meta = validation.getDatabaseMetadata();
             if (meta != null && meta.dbVersion() != null) {
-                Matcher m = VERSION_EXTRACT.matcher(meta.dbVersion());
-                cachedDbVersion = m.find() ? m.group(1) : meta.dbVersion();
+                cachedDbVersion = parseDatabaseVersion(meta.dbVersion());
                 cachedDriverVersion = meta.driverVersion();
             }
         } catch (Exception e) {
             LOG.debug("Could not resolve database metadata", e);
         }
+    }
+
+    /**
+     * Converts the database product version reported by the jdbc driver to the version of the database.
+     * Override this method if the driver reports the version in a different format.
+     *
+     * @param productVersion the value of {@link java.sql.DatabaseMetaData#getDatabaseProductVersion()}
+     * @return database version
+     */
+    protected String parseDatabaseVersion(String productVersion) {
+        return extractVersion(productVersion);
+    }
+
+    private static String extractVersion(String productVersion) {
+        Matcher m = DOTTED_VERSION_EXTRACT.matcher(productVersion);
+        if (m.find()) {
+            return m.group(1);
+        }
+        m = VERSION_EXTRACT.matcher(productVersion);
+        return m.find() ? m.group(1) : productVersion;
     }
 
     @Override

@@ -26,10 +26,15 @@ public abstract class MariaDB extends SQL {
 
     @Override
     public Map<String, String> containerEnvironment() {
+        // MYSQL_* variables are used by the Red Hat images, MARIADB_* by the community images, each ignores the other
         return Map.of(
             "MYSQL_DATABASE", account().database(),
             "MYSQL_USER", account().username(),
-            "MYSQL_PASSWORD", account().password()
+            "MYSQL_PASSWORD", account().password(),
+            "MARIADB_DATABASE", account().database(),
+            "MARIADB_USER", account().username(),
+            "MARIADB_PASSWORD", account().password(),
+            "MARIADB_RANDOM_ROOT_PASSWORD", "1"
         );
     }
 }

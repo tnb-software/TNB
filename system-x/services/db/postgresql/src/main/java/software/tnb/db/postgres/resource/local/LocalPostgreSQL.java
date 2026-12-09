@@ -6,6 +6,7 @@ import software.tnb.db.common.local.LocalDB;
 import software.tnb.db.postgres.service.PostgreSQL;
 
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitStrategy;
 
 import com.google.auto.service.AutoService;
 
@@ -31,8 +32,11 @@ public class LocalPostgreSQL extends PostgreSQL implements ContainerDeployable<D
     @Override
     public void deploy() {
         // the container environment is in the configuration, therefore we must delay creating the local db instance
-        localDb = new LocalDB(this, PORT,
-            Wait.forSuccessfulCommand("[ $(cat /var/lib/pgsql/data/userdata/log/*.log | grep \"ready to accept\" | wc -l) -eq 2 ]"));
+        // the Red Hat image logs to a file, the community image to the container output
+        WaitStrategy waitStrategy = isCommunityImage()
+            ? Wait.forLogMessage(".*database system is ready to accept connections.*", 2)
+            : Wait.forSuccessfulCommand("[ $(cat /var/lib/pgsql/data/userdata/log/*.log | grep \"ready to accept\" | wc -l) -eq 2 ]");
+        localDb = new LocalDB(this, PORT, waitStrategy);
         localDb.deploy();
     }
 
