@@ -4,7 +4,6 @@ import software.tnb.common.deployment.ContainerDeployable;
 import software.tnb.ldap.service.LDAP;
 
 import com.google.auto.service.AutoService;
-import com.unboundid.ldap.sdk.LDAPConnectionPool;
 
 @AutoService(LDAP.class)
 public class LocalLDAP extends LDAP implements ContainerDeployable<LDAPContainer> {
@@ -23,11 +22,6 @@ public class LocalLDAP extends LDAP implements ContainerDeployable<LDAPContainer
         if (!getConfiguration().isRemoteServer()) {
             ContainerDeployable.super.undeploy();
         }
-    }
-
-    @Override
-    public LDAPConnectionPool client() {
-        return client;
     }
 
     @Override
